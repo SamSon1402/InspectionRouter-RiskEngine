@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InspectionRouter-RiskEngine | QIMA Back-Office Automation</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&family=Fira+Code:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #06b6d4;
+            --primary-glow: rgba(6, 182, 212, 0.4);
+            --accent: #3b82f6;
+            --secondary: #8b5cf6;
+            --high-risk: #ef4444;
+            --med-risk: #f59e0b;
+            --low-risk: #22c55e;
+            --bg-dark: #030712;
+            --bg-card: #0b1220;
+            --bg-elevated: #121a2e;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --border: #1e293b;
+            --brand-gradient: linear-gradient(135deg, #06b6d4 0%, #3b82f6 50%, #8b5cf6 100%);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: 'Sora', sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+            background-image:
+                radial-gradient(ellipse at 0% 0%, rgba(6, 182, 212, 0.12) 0%, transparent 50%),
+                radial-gradient(ellipse at 100% 100%, rgba(139, 92, 246, 0.08) 0%, transparent 50%),
+                radial-gradient(ellipse at 50% 50%, rgba(59, 130, 246, 0.04) 0%, transparent 70%);
+        }
+
+        .header {
+            background: linear-gradient(180deg, rgba(6, 182, 212, 0.06) 0%, transparent 100%);
+            border-bottom: 1px solid var(--border);
+            padding: 0.75rem 2rem;
+            position: sticky;
+            top: 0; z-index: 100;
+            backdrop-filter: blur(20px);
+        }
+
+        .header-content {
+            max-width: 1800px; margin: 0 auto;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+
+        .logo { display: flex; align-items: center; gap: 0.75rem; }
+
+        .logo-icon {
+            width: 46px; height: 46px;
+            background: var(--brand-gradient);
+            border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.4rem;
+            position: relative;
+        }
+
+        .logo-icon::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: var(--brand-gradient);
+            border-radius: 14px;
+            z-index: -1;
+            opacity: 0.5;
+            filter: blur(8px);
+        }
+
+        .logo-text {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: var(--brand-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-subtitle {
+            font-size: 0.6rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            font-weight: 500;
+        }
+
+        .header-badges { display: flex; gap: 0.4rem; }
+
+        .badge {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            padding: 0.35rem 0.7rem;
+            border-radius: 6px;
+            font-size: 0.65rem;
+            color: var(--text-secondary);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .badge.live {
+            background: rgba(6, 182, 212, 0.15);
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .badge.live::before {
+            content: '';
+            display: inline-block;
+            width: 6px; height: 6px;
+            background: var(--primary);
+            border-radius: 50%;
+            margin-right: 5px;
+            animation: livePulse 1.5s ease-in-out infinite;
+        }
+
+        @keyframes livePulse {
+            0%, 100% { opacity: 1; box-shadow: 0 0 0 0 var(--primary-glow); }
+            50% { opacity: 0.6; box-shadow: 0 0 0 8px transparent; }
+        }
+
+        .main { max-width: 1800px; margin: 0 auto; padding: 1.5rem 2rem; }
+
+        .hero { text-align: center; margin-bottom: 1.5rem; }
+
+        .hero h1 {
+            font-size: 2.4rem;
+            font-weight: 800;
+            margin-bottom: 0.4rem;
+            background: var(--brand-gradient);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero p { color: var(--text-secondary); font-size: 1rem; }
+
+        /* KPI Strip */
+        .kpi-strip {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .kpi-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 1rem 1.25rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .kpi-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 3px;
+            background: var(--brand-gradient);
+            opacity: 0.6;
+        }
+
+        .kpi-label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+        }
+
+        .kpi-value {
+            font-size: 1.7rem;
+            font-weight: 800;
+            font-family: 'Fira Code', monospace;
+            color: var(--primary);
+        }
+
+        .kpi-trend {
+            font-size: 0.7rem;
+            color: var(--low-risk);
+            margin-top: 0.2rem;
+        }
+
+        .kpi-trend.negative { color: var(--high-risk); }
+
+        .workspace { display: grid; grid-template-columns: 1fr 400px; gap: 1.25rem; }
+
+        @media (max-width: 1300px) { .workspace { grid-template-columns: 1fr; } }
+
+        .card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 1rem 1.25rem;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: linear-gradient(180deg, rgba(18, 26, 46, 0.6) 0%, transparent 100%);
+        }
+
+        .card-title {
+            font-size: 0.9rem;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .card-body { padding: 1.25rem; }
+
+        /* Kanban Pipeline */
+        .pipeline {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 0.75rem;
+            min-height: 440px;
+        }
+
+        .column {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 0.75rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .column-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.3rem 0.4rem 0.6rem;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 0.5rem;
+        }
+
+        .column-title {
+            font-size: 0.7rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: var(--text-secondary);
+        }
+
+        .column-count {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 0.65rem;
+            font-family: 'Fira Code', monospace;
+            color: var(--text-primary);
+        }
+
+        .column[data-stage="new"] .column-title { color: var(--text-secondary); }
+        .column[data-stage="scoring"] .column-title { color: var(--primary); }
+        .column[data-stage="routing"] .column-title { color: var(--accent); }
+        .column[data-stage="assigned"] .column-title { color: var(--secondary); }
+
+        .column-cards {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            overflow-y: auto;
+            max-height: 400px;
+            padding-right: 2px;
+        }
+
+        .po-card {
+            background: var(--bg-dark);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.75rem;
+            cursor: pointer;
+            transition: all 0.3s;
+            animation: cardEnter 0.5s ease;
+            position: relative;
+        }
+
+        @keyframes cardEnter {
+            from { opacity: 0; transform: translateY(-8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .po-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-2px);
+        }
+
+        .po-card.risk-high { border-left: 3px solid var(--high-risk); }
+        .po-card.risk-med { border-left: 3px solid var(--med-risk); }
+        .po-card.risk-low { border-left: 3px solid var(--low-risk); }
+
+        .po-id {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+            margin-bottom: 0.2rem;
+        }
+
+        .po-supplier {
+            font-size: 0.8rem;
+            font-weight: 600;
+            margin-bottom: 0.35rem;
+        }
+
+        .po-product {
+            font-size: 0.7rem;
+            color: var(--text-secondary);
+            margin-bottom: 0.4rem;
+        }
+
+        .po-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.6rem;
+            font-family: 'Fira Code', monospace;
+        }
+
+        .po-location {
+            color: var(--text-muted);
+        }
+
+        .po-score {
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+        }
+
+        .po-score.high {
+            background: rgba(239, 68, 68, 0.15);
+            color: var(--high-risk);
+        }
+
+        .po-score.med {
+            background: rgba(245, 158, 11, 0.15);
+            color: var(--med-risk);
+        }
+
+        .po-score.low {
+            background: rgba(34, 197, 94, 0.15);
+            color: var(--low-risk);
+        }
+
+        .po-inspector {
+            margin-top: 0.4rem;
+            padding-top: 0.4rem;
+            border-top: 1px dashed var(--border);
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.65rem;
+            color: var(--primary);
+        }
+
+        .inspector-avatar {
+            width: 18px; height: 18px;
+            background: var(--brand-gradient);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.55rem;
+            font-weight: 700;
+            color: white;
+        }
+
+        /* Controls */
+        .controls {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+
+        .control-btn {
+            flex: 1;
+            padding: 0.75rem;
+            background: var(--bg-elevated);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            color: var(--text-primary);
+            font-family: 'Sora', sans-serif;
+            font-size: 0.8rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .control-btn:hover {
+            border-color: var(--primary);
+            background: rgba(6, 182, 212, 0.1);
+        }
+
+        .control-btn.primary {
+            background: var(--brand-gradient);
+            border: none;
+            color: white;
+        }
+
+        .control-btn.primary:hover { filter: brightness(1.15); }
+
+        /* Sidebar */
+        .sidebar { display: flex; flex-direction: column; gap: 1rem; }
+
+        /* Model Info */
+        .model-info {
+            background: var(--bg-elevated);
+            border-radius: 12px;
+            padding: 1rem;
+        }
+
+        .model-header {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .model-icon {
+            width: 48px; height: 48px;
+            background: var(--brand-gradient);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+
+        .model-name { font-size: 1rem; font-weight: 700; }
+
+        .model-version {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .model-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+        }
+
+        .model-stat {
+            background: var(--bg-dark);
+            border-radius: 8px;
+            padding: 0.75rem;
+            text-align: center;
+        }
+
+        .model-stat-value {
+            font-size: 1.2rem;
+            font-weight: 700;
+            font-family: 'Fira Code', monospace;
+            color: var(--primary);
+        }
+
+        .model-stat-label {
+            font-size: 0.6rem;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        /* Feature Importance */
+        .feature-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.6rem;
+        }
+
+        .feature-row {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .feature-label {
+            font-size: 0.75rem;
+            width: 130px;
+            color: var(--text-secondary);
+        }
+
+        .feature-bar-container {
+            flex: 1;
+            height: 8px;
+            background: var(--bg-dark);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .feature-bar {
+            height: 100%;
+            background: var(--brand-gradient);
+            border-radius: 4px;
+            transition: width 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .feature-value {
+            font-size: 0.7rem;
+            font-family: 'Fira Code', monospace;
+            color: var(--primary);
+            width: 40px;
+            text-align: right;
+        }
+
+        /* Inspector Roster */
+        .inspector-row {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.6rem;
+            background: var(--bg-dark);
+            border-radius: 10px;
+            margin-bottom: 0.4rem;
+            transition: all 0.3s;
+        }
+
+        .inspector-row:hover { border-left: 3px solid var(--primary); }
+
+        .inspector-big-avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            background: var(--brand-gradient);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 0.8rem;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .inspector-info { flex: 1; }
+
+        .inspector-name {
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+
+        .inspector-meta {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            font-family: 'Fira Code', monospace;
+        }
+
+        .inspector-load {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            font-size: 0.7rem;
+        }
+
+        .load-indicator {
+            width: 32px;
+            height: 6px;
+            background: var(--bg-elevated);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .load-fill {
+            height: 100%;
+            transition: width 0.5s;
+        }
+
+        .load-fill.low { background: var(--low-risk); }
+        .load-fill.med { background: var(--med-risk); }
+        .load-fill.high { background: var(--high-risk); }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            margin-right: 4px;
+        }
+
+        .status-dot.online { background: var(--low-risk); box-shadow: 0 0 4px var(--low-risk); }
+        .status-dot.busy { background: var(--med-risk); }
+        .status-dot.off { background: var(--text-muted); }
+
+        /* Toast */
+        .toast {
+            position: fixed;
+            bottom: 1.5rem; right: 1.5rem;
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 0.85rem 1.25rem;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+            box-shadow: 0 15px 50px rgba(0,0,0,0.6);
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 1000;
+        }
+
+        .toast.show { transform: translateY(0); opacity: 1; }
+
+        .toast-icon { font-size: 1.3rem; }
+        .toast-title { font-size: 0.85rem; font-weight: 600; }
+        .toast-message { font-size: 0.7rem; color: var(--text-muted); }
+
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-dark); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <div class="logo-icon">🧭</div>
+                <div>
+                    <div class="logo-text">InspectionRouter</div>
+                    <div class="logo-subtitle">QIMA Back-Office Risk Engine</div>
+                </div>
+            </div>
+            <div class="header-badges">
+                <span class="badge live">● Engine Running</span>
+                <span class="badge">XGBoost + OR-Tools</span>
+                <span class="badge">2,547 POs/day</span>
+                <span class="badge">100+ countries</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <div class="hero">
+            <h1>⚙️ Risk-Scored Routing for Back-Office Operations</h1>
+            <p>Purchase orders streamed → risk-scored → auto-assigned to optimal inspectors worldwide</p>
+        </div>
+
+        <div class="kpi-strip">
+            <div class="kpi-card">
+                <div class="kpi-label">POs Processed Today</div>
+                <div class="kpi-value" id="kpiPOs">0</div>
+                <div class="kpi-trend">▲ +18% vs yesterday</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Avg Routing Time</div>
+                <div class="kpi-value" id="kpiRouting">—</div>
+                <div class="kpi-trend">▼ 43% faster than manual</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">High-Risk POs Flagged</div>
+                <div class="kpi-value" id="kpiFlagged" style="color: var(--high-risk);">0</div>
+                <div class="kpi-trend negative">▲ Geopolitical spike (BD)</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-label">Inspector Utilization</div>
+                <div class="kpi-value" id="kpiUtil">82%</div>
+                <div class="kpi-trend">▲ +7pts post-optimization</div>
+            </div>
+        </div>
+
+        <div class="workspace">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="card-title">📦 Live PO Pipeline</h3>
+                    <span style="font-size: 0.7rem; color: var(--text-muted); font-family: 'Fira Code';" id="pipelineClock">00:00:00</span>
+                </div>
+                <div class="card-body">
+                    <div class="pipeline">
+                        <div class="column" data-stage="new">
+                            <div class="column-header">
+                                <span class="column-title">📥 New POs</span>
+                                <span class="column-count" id="count-new">0</span>
+                            </div>
+                            <div class="column-cards" id="col-new"></div>
+                        </div>
+                        <div class="column" data-stage="scoring">
+                            <div class="column-header">
+                                <span class="column-title">🧮 Risk Scoring</span>
+                                <span class="column-count" id="count-scoring">0</span>
+                            </div>
+                            <div class="column-cards" id="col-scoring"></div>
+                        </div>
+                        <div class="column" data-stage="routing">
+                            <div class="column-header">
+                                <span class="column-title">🗺️ Routing</span>
+                                <span class="column-count" id="count-routing">0</span>
+                            </div>
+                            <div class="column-cards" id="col-routing"></div>
+                        </div>
+                        <div class="column" data-stage="assigned">
+                            <div class="column-header">
+                                <span class="column-title">✅ Assigned</span>
+                                <span class="column-count" id="count-assigned">0</span>
+                            </div>
+                            <div class="column-cards" id="col-assigned"></div>
+                        </div>
+                    </div>
+
+                    <div class="controls">
+                        <button class="control-btn primary" id="engineBtn" onclick="toggleEngine()">
+                            <span id="engineIcon">▶️</span>
+                            <span id="engineText">Start Engine</span>
+                        </button>
+                        <button class="control-btn" onclick="injectPO()">
+                            ⚡ Inject High-Risk PO
+                        </button>
+                        <button class="control-btn" onclick="resetPipeline()">
+                            🔄 Reset
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">🧠 Scoring Model</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="model-info">
+                            <div class="model-header">
+                                <div class="model-icon">⚙️</div>
+                                <div>
+                                    <div class="model-name">RiskEngine-v2</div>
+                                    <div class="model-version">XGBoost + OR-Tools • Python</div>
+                                </div>
+                            </div>
+                            <div class="model-stats">
+                                <div class="model-stat">
+                                    <div class="model-stat-value" id="modelLatency">—</div>
+                                    <div class="model-stat-label">Score Latency (ms)</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value">0.89</div>
+                                    <div class="model-stat-label">AUC-ROC</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value">23</div>
+                                    <div class="model-stat-label">Features</div>
+                                </div>
+                                <div class="model-stat">
+                                    <div class="model-stat-value">2.3M</div>
+                                    <div class="model-stat-label">Training POs</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">📊 Feature Importance</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="feature-list" id="featureList">
+                            <div class="feature-row">
+                                <span class="feature-label">Supplier Audit Score</span>
+                                <div class="feature-bar-container"><div class="feature-bar" style="width: 92%"></div></div>
+                                <span class="feature-value">0.92</span>
+                            </div>
+                            <div class="feature-row">
+                                <span class="feature-label">Prior Defect Rate</span>
+                                <div class="feature-bar-container"><div class="feature-bar" style="width: 78%"></div></div>
+                                <span class="feature-value">0.78</span>
+                            </div>
+                            <div class="feature-row">
+                                <span class="feature-label">Country Risk Index</span>
+                                <div class="feature-bar-container"><div class="feature-bar" style="width: 71%"></div></div>
+                                <span class="feature-value">0.71</span>
+                            </div>
+                            <div class="feature-row">
+                                <span class="feature-label">Product Category</span>
+                                <div class="feature-bar-container"><div class="feature-bar" style="width: 58%"></div></div>
+                                <span class="feature-value">0.58</span>
+                            </div>
+                            <div class="feature-row">
+                                <span class="feature-label">Order Value</span>
+                                <div class="feature-bar-container"><div class="feature-bar" style="width: 44%"></div></div>
+                                <span class="feature-value">0.44</span>
+                            </div>
+                            <div class="feature-row">
+                                <span class="feature-label">Season/Lead Time</span>
+                                <div class="feature-bar-container"><div class="feature-bar" style="width: 31%"></div></div>
+                                <span class="feature-value">0.31</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3 class="card-title">👥 Inspector Roster</h3>
+                        <span style="font-size: 0.65rem; color: var(--text-muted);" id="inspectorStatus">—</span>
+                    </div>
+                    <div class="card-body" id="inspectorRoster"></div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <div class="toast" id="toast">
+        <span class="toast-icon">✅</span>
+        <div class="toast-content">
+            <div class="toast-title" id="toastTitle">Success!</div>
+            <div class="toast-message" id="toastMessage">Done</div>
+        </div>
+    </div>
+
+    <script>
+        const SUPPLIERS = [
+            { name: 'Shenzhen Textiles', country: '🇨🇳 CN', city: 'Guangdong', base: 'high' },
+            { name: 'Dhaka Apparel Co.', country: '🇧🇩 BD', city: 'Dhaka', base: 'high' },
+            { name: 'Ho Chi Minh Footwear', country: '🇻🇳 VN', city: 'HCMC', base: 'med' },
+            { name: 'Tirupur Knits', country: '🇮🇳 IN', city: 'Tamil Nadu', base: 'med' },
+            { name: 'Istanbul Leather', country: '🇹🇷 TR', city: 'Istanbul', base: 'med' },
+            { name: 'Bangkok Toys Ltd', country: '🇹🇭 TH', city: 'Bangkok', base: 'low' },
+            { name: 'Jakarta Electronics', country: '🇮🇩 ID', city: 'Jakarta', base: 'high' },
+            { name: 'Guadalajara Mfg', country: '🇲🇽 MX', city: 'Guadalajara', base: 'low' },
+            { name: 'Casablanca Foods', country: '🇲🇦 MA', city: 'Casablanca', base: 'med' },
+            { name: 'Porto Ceramics', country: '🇵🇹 PT', city: 'Porto', base: 'low' }
+        ];
+
+        const PRODUCTS = [
+            '👕 Apparel - T-shirts', '👖 Apparel - Denim', '👟 Footwear', '🧸 Toys', 
+            '📱 Electronics', '💄 Cosmetics', '🍫 Food & Bev', '🛋️ Home Goods',
+            '💡 Lighting', '🔧 Hardware'
+        ];
+
+        const INSPECTORS = [
+            { id: 'LC', name: 'Li Chen', region: 'Shenzhen, CN', capacity: 8, load: 6, status: 'online' },
+            { id: 'RH', name: 'Raj Patel', region: 'Tirupur, IN', capacity: 8, load: 5, status: 'online' },
+            { id: 'MT', name: 'Minh Tran', region: 'HCMC, VN', capacity: 8, load: 7, status: 'busy' },
+            { id: 'AK', name: 'Ayşe Kara', region: 'Istanbul, TR', capacity: 6, load: 3, status: 'online' },
+            { id: 'MR', name: 'Mario Ruiz', region: 'Guadalajara, MX', capacity: 6, load: 2, status: 'online' },
+            { id: 'FN', name: 'Fatima Naji', region: 'Casablanca, MA', capacity: 5, load: 4, status: 'busy' },
+            { id: 'RS', name: 'Rahim Siddique', region: 'Dhaka, BD', capacity: 7, load: 6, status: 'online' },
+            { id: 'SW', name: 'Somchai W.', region: 'Bangkok, TH', capacity: 6, load: 1, status: 'online' }
+        ];
+
+        const INSPECTOR_REGION_MAP = {
+            '🇨🇳 CN': 'LC', '🇮🇳 IN': 'RH', '🇻🇳 VN': 'MT', '🇹🇷 TR': 'AK',
+            '🇲🇽 MX': 'MR', '🇲🇦 MA': 'FN', '🇧🇩 BD': 'RS', '🇹🇭 TH': 'SW',
+            '🇮🇩 ID': 'MT', '🇵🇹 PT': 'AK'
+        };
+
+        let poCounter = 45000;
+        let totalPOs = 0;
+        let flaggedPOs = 0;
+        let engineRunning = false;
+        let engineInterval = null;
+        let clockInterval = null;
+        let startTime = null;
+
+        function init() {
+            renderInspectors();
+            updatePipelineClock();
+        }
+
+        function renderInspectors() {
+            const container = document.getElementById('inspectorRoster');
+            container.innerHTML = INSPECTORS.map(insp => {
+                const loadPct = (insp.load / insp.capacity) * 100;
+                const loadClass = loadPct > 80 ? 'high' : loadPct > 50 ? 'med' : 'low';
+                return `
+                    <div class="inspector-row" data-id="${insp.id}">
+                        <div class="inspector-big-avatar">${insp.id}</div>
+                        <div class="inspector-info">
+                            <div class="inspector-name">
+                                <span class="status-dot ${insp.status}"></span>${insp.name}
+                            </div>
+                            <div class="inspector-meta">${insp.region}</div>
+                        </div>
+                        <div class="inspector-load">
+                            <div class="load-indicator"><div class="load-fill ${loadClass}" style="width: ${loadPct}%"></div></div>
+                            <span style="font-family: 'Fira Code'; font-size: 0.65rem;">${insp.load}/${insp.capacity}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            const online = INSPECTORS.filter(i => i.status !== 'off').length;
+            document.getElementById('inspectorStatus').textContent = `${online}/${INSPECTORS.length} online`;
+        }
+
+        function toggleEngine() {
+            if (engineRunning) stopEngine();
+            else startEngine();
+        }
+
+        function startEngine() {
+            engineRunning = true;
+            startTime = Date.now();
+            document.getElementById('engineIcon').textContent = '⏸️';
+            document.getElementById('engineText').textContent = 'Pause Engine';
+
+            clockInterval = setInterval(updatePipelineClock, 1000);
+
+            // Steady stream of new POs
+            engineInterval = setInterval(() => {
+                if (Math.random() > 0.3) spawnPO();
+            }, 1800);
+
+            showToast('Engine Started', 'Pipeline is now accepting POs');
+        }
+
+        function stopEngine() {
+            engineRunning = false;
+            document.getElementById('engineIcon').textContent = '▶️';
+            document.getElementById('engineText').textContent = 'Resume Engine';
+            if (engineInterval) clearInterval(engineInterval);
+            if (clockInterval) clearInterval(clockInterval);
+            showToast('Engine Paused', 'Pipeline suspended');
+        }
+
+        function spawnPO(forceHighRisk = false) {
+            const supplier = forceHighRisk
+                ? SUPPLIERS.filter(s => s.base === 'high')[Math.floor(Math.random() * 4)]
+                : SUPPLIERS[Math.floor(Math.random() * SUPPLIERS.length)];
+            const product = PRODUCTS[Math.floor(Math.random() * PRODUCTS.length)];
+            poCounter++;
+
+            const po = {
+                id: `PO-${poCounter}`,
+                supplier: supplier.name,
+                country: supplier.country,
+                city: supplier.city,
+                product,
+                baseRisk: supplier.base,
+                value: (10 + Math.random() * 190).toFixed(0)
+            };
+
+            const card = createPOCard(po, 'new');
+            document.getElementById('col-new').prepend(card);
+            updateColumnCounts();
+
+            // Limit cards per column for demo
+            pruneColumn('col-new', 5);
+
+            // Move through pipeline
+            setTimeout(() => moveToScoring(po, card), 1200 + Math.random() * 600);
+        }
+
+        function moveToScoring(po, card) {
+            if (!card.parentElement) return;
+            card.remove();
+            const newCard = createPOCard(po, 'scoring');
+            document.getElementById('col-scoring').prepend(newCard);
+            updateColumnCounts();
+            pruneColumn('col-scoring', 4);
+
+            // Score and animate
+            const latency = Math.floor(28 + Math.random() * 45);
+            document.getElementById('modelLatency').textContent = latency;
+
+            setTimeout(() => {
+                // Compute score
+                const riskProb = computeRiskScore(po);
+                po.score = (riskProb * 100).toFixed(1);
+                po.riskTier = riskProb > 0.6 ? 'high' : riskProb > 0.3 ? 'med' : 'low';
+                moveToRouting(po, newCard);
+            }, 1500 + Math.random() * 800);
+        }
+
+        function computeRiskScore(po) {
+            const baseScores = { high: 0.75, med: 0.45, low: 0.20 };
+            let score = baseScores[po.baseRisk] + (Math.random() - 0.5) * 0.25;
+            return Math.max(0.05, Math.min(0.97, score));
+        }
+
+        function moveToRouting(po, card) {
+            if (!card.parentElement) return;
+            card.remove();
+            const newCard = createPOCard(po, 'routing');
+            document.getElementById('col-routing').prepend(newCard);
+            updateColumnCounts();
+            pruneColumn('col-routing', 4);
+
+            setTimeout(() => {
+                // Route to inspector
+                const inspId = INSPECTOR_REGION_MAP[po.country];
+                const inspector = INSPECTORS.find(i => i.id === inspId);
+                po.inspector = inspector;
+
+                // Update inspector load
+                if (inspector && inspector.load < inspector.capacity) {
+                    inspector.load++;
+                    renderInspectors();
+                }
+
+                moveToAssigned(po, newCard);
+            }, 1400 + Math.random() * 700);
+        }
+
+        function moveToAssigned(po, card) {
+            if (!card.parentElement) return;
+            card.remove();
+            const finalCard = createPOCard(po, 'assigned');
+            document.getElementById('col-assigned').prepend(finalCard);
+            updateColumnCounts();
+            pruneColumn('col-assigned', 6);
+
+            totalPOs++;
+            if (po.riskTier === 'high') flaggedPOs++;
+
+            document.getElementById('kpiPOs').textContent = totalPOs;
+            document.getElementById('kpiFlagged').textContent = flaggedPOs;
+
+            const elapsed = (Date.now() - startTime) / 1000;
+            const avgRoute = totalPOs > 0 ? (elapsed / totalPOs).toFixed(1) : 0;
+            document.getElementById('kpiRouting').textContent = avgRoute + 's';
+
+            // Refresh KPI utilization
+            const totalLoad = INSPECTORS.reduce((a, b) => a + b.load, 0);
+            const totalCap = INSPECTORS.reduce((a, b) => a + b.capacity, 0);
+            document.getElementById('kpiUtil').textContent = Math.round((totalLoad / totalCap) * 100) + '%';
+
+            // Age out old assigned cards
+            setTimeout(() => {
+                if (finalCard.parentElement) {
+                    finalCard.style.transition = 'opacity 0.5s';
+                    finalCard.style.opacity = '0.3';
+                }
+            }, 8000);
+        }
+
+        function createPOCard(po, stage) {
+            const card = document.createElement('div');
+            const riskClass = po.riskTier ? `risk-${po.riskTier}` : `risk-${po.baseRisk}`;
+            card.className = `po-card ${riskClass}`;
+            card.dataset.poId = po.id;
+
+            let scoreHtml = '';
+            if (po.score) {
+                scoreHtml = `<span class="po-score ${po.riskTier}">${po.score}</span>`;
+            } else if (stage === 'scoring') {
+                scoreHtml = `<span class="po-score med" style="background: transparent; color: var(--primary);">scoring...</span>`;
+            }
+
+            let inspectorHtml = '';
+            if (po.inspector && stage === 'assigned') {
+                inspectorHtml = `
+                    <div class="po-inspector">
+                        <div class="inspector-avatar">${po.inspector.id}</div>
+                        <span>${po.inspector.name} · ${po.inspector.region}</span>
+                    </div>
+                `;
+            }
+
+            card.innerHTML = `
+                <div class="po-id">${po.id} · $${po.value}K</div>
+                <div class="po-supplier">${po.supplier}</div>
+                <div class="po-product">${po.product}</div>
+                <div class="po-footer">
+                    <span class="po-location">${po.country} · ${po.city}</span>
+                    ${scoreHtml}
+                </div>
+                ${inspectorHtml}
+            `;
+            return card;
+        }
+
+        function pruneColumn(colId, max) {
+            const col = document.getElementById(colId);
+            while (col.children.length > max) {
+                col.removeChild(col.lastChild);
+            }
+        }
+
+        function updateColumnCounts() {
+            ['new', 'scoring', 'routing', 'assigned'].forEach(s => {
+                document.getElementById(`count-${s}`).textContent =
+                    document.getElementById(`col-${s}`).children.length;
+            });
+        }
+
+        function injectPO() {
+            if (!engineRunning) {
+                showToast('Engine Off', 'Start the engine first');
+                return;
+            }
+            spawnPO(true);
+            showToast('⚡ High-Risk PO Injected', 'Watch it flow through the pipeline');
+        }
+
+        function resetPipeline() {
+            stopEngine();
+            ['new', 'scoring', 'routing', 'assigned'].forEach(s => {
+                document.getElementById(`col-${s}`).innerHTML = '';
+            });
+            totalPOs = 0;
+            flaggedPOs = 0;
+            document.getElementById('kpiPOs').textContent = '0';
+            document.getElementById('kpiFlagged').textContent = '0';
+            document.getElementById('kpiRouting').textContent = '—';
+            document.getElementById('modelLatency').textContent = '—';
+            // Reset inspector loads
+            INSPECTORS.forEach(i => i.load = Math.floor(Math.random() * (i.capacity * 0.5)));
+            renderInspectors();
+            updateColumnCounts();
+            showToast('Reset Complete', 'Pipeline cleared');
+        }
+
+        function updatePipelineClock() {
+            if (!startTime) {
+                document.getElementById('pipelineClock').textContent = '00:00:00';
+                return;
+            }
+            const elapsed = Math.floor((Date.now() - startTime) / 1000);
+            const h = String(Math.floor(elapsed / 3600)).padStart(2, '0');
+            const m = String(Math.floor((elapsed % 3600) / 60)).padStart(2, '0');
+            const s = String(elapsed % 60).padStart(2, '0');
+            document.getElementById('pipelineClock').textContent = `${h}:${m}:${s}`;
+        }
+
+        function showToast(title, message) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastTitle').textContent = title;
+            document.getElementById('toastMessage').textContent = message;
+            toast.classList.add('show');
+            setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        init();
+    </script>
+</body>
+</html>
